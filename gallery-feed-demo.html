@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gallery Feed Demo</title>
+    <script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        html { 
+            scroll-behavior: smooth; 
+            overflow: hidden;
+        }
+        
+        .scrollbar-hide {   
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+        
+        .scrollbar-hide::-webkit-scrollbar {
+            display: none;
+        }
+        
+        .snap-y {
+            scroll-snap-type: y mandatory;
+        }
+        
+        .snap-start {
+            scroll-snap-align: start;
+        }
+        
+        body.gallery-open {
+            overflow: hidden;
+        }
+        
+        .line-clamp-3 {
+            display: -webkit-box;
+            -webkit-line-clamp: 3;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+        
+        .gallery-feed-card {
+            backdrop-filter: blur(12px);
+            background: rgba(0, 0, 0, 0.6);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+    
+    <script type="text/babel">
+        const { useState, useRef, useEffect } = React;
+        
+        const StarIcon = ({ filled = false }) => (
+            <svg width="16" height="16" viewBox="0 0 24 24" fill={filled ? "currentColor" : "none"} stroke="currentColor" strokeWidth="2" className="text-yellow-400">
+                <polygon points="12,2 15.09,8.26 22,9.27 17,14.14 18.18,21.02 12,17.77 5.82,21.02 7,14.14 2,9.27 8.91,8.26" />
+            </svg>
+        );
+        
+        const GalleryFeedDemo = () => {
+            const [showGallery, setShowGallery] = useState(false);
+            const containerRef = useRef(null);
+            
+            // Shuffle function to randomize artworks
+            const shuffleArray = (array) => {
+                const shuffled = [...array];
+                for (let i = shuffled.length - 1; i > 0; i--) {
+                    const j = Math.floor(Math.random() * (i + 1));
+                    [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+                }
+                return shuffled;
+            };
+            
+            const baseArtworks = [
+                {
+                    id: 1,
+                    title: 'Monsoon Dreams',
+                    artist: 'Arjun Mehta',
+                    price: '35,000',
+                    category: 'painting',
+                    imageUrl: 'https://images.unsplash.com/photo-1541961017774-22349e4a1262?w=800&h=1200&fit=crop',
+                    description: 'A vibrant landscape capturing the essence of Indian monsoons with lush greens and dramatic skies. The painting evokes the joy and renewal that comes with the first rains, using bold brushstrokes and rich earth tones that speak to the soul.',
+                    rating: 4.8,
+                    reviews: [
+                        { id: 1, user: 'Priya Sharma', rating: 5, comment: 'Absolutely stunning!' },
+                        { id: 2, user: 'Rajesh Kumar', rating: 4, comment: 'Beautiful work!' }
+                    ]
+                },
+                {
+                    id: 2,
+                    title: 'Urban Rhythms',
+                    artist: 'Arjun Mehta',
+                    price: '42,000',
+                    category: 'painting',
+                    imageUrl: 'https://images.unsplash.com/photo-1578662996442-48f60103fc96?w=800&h=1200&fit=crop',
+                    description: 'A contemporary piece reflecting the bustling energy of modern Indian cities. The warm palette captures the golden hour light filtering through urban landscapes, showing the harmony between tradition and modernity in a rapidly changing world.',
+                    rating: 4.7,
+                    reviews: [
+                        { id: 1, user: 'Ankit Gupta', rating: 5, comment: 'Captures Mumbai perfectly!' }
+                    ]
+                },
+                {
+                    id: 3,
+                    title: 'Spiritual Awakening',
+                    artist: 'Kavitha Nair',
+                    price: '38,000',
+                    category: 'sculpture',
+                    imageUrl: 'https://images.unsplash.com/photo-1594736797933-d0401ba2fe65?w=800&h=1200&fit=crop',
+                    description: 'An abstract interpretation of spiritual consciousness, using flowing forms and meditative colors. This piece explores the journey of self-discovery through bold, expressive brushwork and symbolic imagery that transcends the physical realm.',
+                    rating: 4.6,
+                    reviews: [
+                        { id: 1, user: 'Dr. Sunita Iyer', rating: 5, comment: 'Deeply moving piece!' }
+                    ]
+                },
+                {
+                    id: 4,
+                    title: 'Ocean Waves',
+                    artist: 'Ramesh Kumar',
+                    price: '28,000',
+                    category: 'pottery',
+                    imageUrl: 'https://images.unsplash.com/photo-1578662996442-48f60103fc96?w=800&h=1200&fit=crop',
+                    description: 'Ceramic art inspired by ocean movements and the eternal dance of waves against the shore. Each curve and texture tells a story of nature\'s power and beauty, crafted with traditional techniques passed down through generations.',
+                    rating: 4.9,
+                    reviews: [
+                        { id: 1, user: 'Marina Santos', rating: 5, comment: 'Incredible craftsmanship!' }
+                    ]
+                }
+            ];
+            
+            // Randomize artworks on each render
+            const artworks = shuffleArray(baseArtworks);
+            
+            const openGallery = () => {
+                setShowGallery(true);
+                document.body.classList.add('gallery-open');
+            };
+            
+            const closeGallery = () => {
+                setShowGallery(false);
+                document.body.classList.remove('gallery-open');
+            };
+            
+            const handleKeyDown = (e) => {
+                if (e.key === 'Escape') {
+                    e.preventDefault();
+                    closeGallery();
+                } else if (e.key === 'ArrowDown' || e.key === 'ArrowRight') {
+                    e.preventDefault();
+                    if (containerRef.current) {
+                        containerRef.current.scrollBy({ top: window.innerHeight * 0.8, behavior: 'smooth' });
+                    }
+                } else if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') {
+                    e.preventDefault();
+                    if (containerRef.current) {
+                        containerRef.current.scrollBy({ top: -window.innerHeight * 0.8, behavior: 'smooth' });
+                    }
+                } else if (e.key === 'Home') {
+                    e.preventDefault();
+                    if (containerRef.current) {
+                        containerRef.current.scrollTo({ top: 0, behavior: 'smooth' });
+                    }
+                } else if (e.key === 'End') {
+                    e.preventDefault();
+                    if (containerRef.current) {
+                        containerRef.current.scrollTo({ top: containerRef.current.scrollHeight, behavior: 'smooth' });
+                    }
+                }
+            };
+            
+            const renderStars = (rating) => {
+                return Array.from({ length: 5 }, (_, i) => (
+                    <StarIcon key={i} filled={i < Math.floor(rating)} />
+                ));
+            };
+            
+            const renderMediaContent = (artwork) => {
+                return (
+                    <img
+                        src={artwork.imageUrl}
+                        alt={artwork.title}
+                        className="w-full h-full object-cover"
+                    />
+                );
+            };
+            
+            useEffect(() => {
+                if (showGallery && containerRef.current) {
+                    containerRef.current.focus();
+                }
+            }, [showGallery]);
+            
+            return (
+                <div className="min-h-screen bg-gray-100">
+                    {!showGallery ? (
+                        <div className="flex items-center justify-center min-h-screen">
+                            <div className="text-center">
+                                <h1 className="text-4xl font-bold mb-8 text-gray-800">Gallery Feed Demo</h1>
+                                <p className="text-gray-600 mb-8 max-w-md">
+                                    Experience a vertical scrolling feed of artworks with smooth snap scrolling, just like social media reels!
+                                </p>
+                                <button 
+                                    onClick={openGallery}
+                                    className="bg-amber-900 text-white px-8 py-4 rounded-full font-bold text-lg hover:bg-amber-800 transition-colors"
+                                >
+                                    Open Gallery Feed
+                                </button>
+                            </div>
+                        </div>
+                    ) : (
+                        <div className="fixed inset-0 z-50 bg-gray-50">
+                            {/* Header */}
+                            <div className="absolute top-0 left-0 right-0 z-50 bg-white/95 backdrop-blur-sm border-b border-gray-200">
+                                <div className="flex items-center justify-between p-4">
+                                    {/* Back to Home - Top Left */}
+                                    <button
+                                        onClick={closeGallery}
+                                        className="text-gray-700 hover:text-amber-600 transition-colors font-medium"
+                                    >
+                                        Gallery View
+                                    </button>
+                                </div>
+                            </div>
+
+                            {/* Scrollable Container */}
+                            <div
+                                ref={containerRef}
+                                className="h-full overflow-y-auto pt-20 pb-8"
+                                onKeyDown={handleKeyDown}
+                                tabIndex={0}
+                            >
+                                <div className="max-w-7xl mx-auto px-8 space-y-12">
+                                    {artworks.map((artwork, index) => (
+                                        <div
+                                            key={artwork.id}
+                                            className="bg-white rounded-3xl shadow-lg overflow-hidden"
+                                        >
+                                            {/* Two Column Layout - Text Left, Image Right */}
+                                            <div className="flex">
+                                                {/* Left Panel - Artwork Details */}
+                                                <div className="w-1/2 p-12 flex flex-col justify-center">
+                                                    <div className="max-w-lg">
+                                                        <h1 className="text-4xl font-bold text-gray-900 mb-3">{artwork.title}</h1>
+                                                        <p className="text-amber-600 font-medium text-lg mb-6">by {artwork.artist}</p>
+                                                        
+                                                        {/* Rating */}
+                                                        <div className="flex items-center space-x-3 mb-6">
+                                                            <div className="flex space-x-1">
+                                                                {renderStars(artwork.rating)}
+                                                            </div>
+                                                            <span className="text-gray-500">• {artwork.reviews.length} reviews</span>
+                                                        </div>
+
+                                                        {/* Price */}
+                                                        <div className="text-5xl font-bold text-gray-900 mb-8">
+                                                            ₹{artwork.price}
+                                                        </div>
+
+                                                        {/* Description */}
+                                                        <div className="mb-8">
+                                                            <h3 className="font-semibold text-gray-900 mb-3 text-lg">Description</h3>
+                                                            <p className="text-gray-700 leading-relaxed">
+                                                                {artwork.description}
+                                                            </p>
+                                                        </div>
+
+                                                        {/* Dimensions & Materials */}
+                                                        <div className="space-y-4 mb-8">
+                                                            <div className="flex">
+                                                                <span className="font-semibold text-gray-900 w-32">Dimensions:</span>
+                                                                <span className="text-gray-700">8" H x 6" W</span>
+                                                            </div>
+                                                            <div className="flex">
+                                                                <span className="font-semibold text-gray-900 w-32">Materials:</span>
+                                                                <span className="text-gray-700">Terracotta Clay, Natural Glaze</span>
+                                                            </div>
+                                                            <div className="flex">
+                                                                <span className="font-semibold text-gray-900 w-32">Category:</span>
+                                                                <span className="text-gray-700 capitalize">{artwork.category}</span>
+                                                            </div>
+                                                        </div>
+
+                                                        {/* Action Buttons */}
+                                                        <div className="space-y-4">
+                                                            <button className="w-full bg-amber-600 hover:bg-amber-700 text-white py-4 rounded-xl font-semibold text-lg transition-colors">
+                                                                Add to Cart • ₹{artwork.price}
+                                                            </button>
+                                                            <button className="w-full border-2 border-gray-300 text-gray-700 py-4 rounded-xl font-semibold hover:bg-gray-50 transition-colors">
+                                                                Contact Artist
+                                                            </button>
+                                                            <button className="w-full text-amber-600 py-3 font-medium hover:text-amber-700 transition-colors">
+                                                                View More Details
+                                                            </button>
+                                                        </div>
+                                                    </div>
+                                                </div>
+
+                                                {/* Right Panel - Artwork Image */}
+                                                <div className="w-1/2 p-8 flex items-center justify-center bg-gradient-to-br from-amber-50 to-orange-100">
+                                                    <div className="relative w-full max-w-lg">
+                                                        <img
+                                                            src={artwork.imageUrl}
+                                                            alt={artwork.title}
+                                                            className="w-full rounded-2xl shadow-2xl object-cover"
+                                                            style={{ height: '600px' }}
+                                                        />
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    ))}
+                                </div>
+                            </div>
+                            </div>
+                        </div>
+                    )}
+                </div>
+            );
+        };
+        
+        ReactDOM.render(<GalleryFeedDemo />, document.getElementById('root'));
+    </script>
+</body>
+</html>
